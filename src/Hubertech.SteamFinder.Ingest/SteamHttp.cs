@@ -21,7 +21,7 @@ public sealed class Throttle(TimeSpan interval)
 /// <summary>Throttled JSON GET with exponential backoff. The client must have auto-redirect disabled.</summary>
 public sealed class SteamHttp(HttpClient http, ILogger logger, TimeSpan initialBackoff)
 {
-    private const int MaxAttempts = 7;
+    public const int DefaultAttempts = 7;
     private static readonly TimeSpan MaxBackoff = TimeSpan.FromMinutes(5);
 
     private static readonly JsonSerializerOptions Json = new()
@@ -30,7 +30,7 @@ public sealed class SteamHttp(HttpClient http, ILogger logger, TimeSpan initialB
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
     };
 
-    public async Task<T> GetAsync<T>(string url, Throttle throttle, CancellationToken ct)
+    public async Task<T> GetAsync<T>(string url, Throttle throttle, CancellationToken ct, int maxAttempts = DefaultAttempts)
     {
         var uri = new Uri(url);
         string path = uri.Host + uri.AbsolutePath;
@@ -39,10 +39,12 @@ public sealed class SteamHttp(HttpClient http, ILogger logger, TimeSpan initialB
         {
             await throttle.WaitAsync(ct);
             string problem;
+            HttpStatusCode? status = null;
             TimeSpan? retryAfter = null;
             try
             {
                 using var response = await http.GetAsync(url, ct);
+                status = response.StatusCode;
                 bool ok = response.StatusCode == HttpStatusCode.OK;
                 if (ok && response.Content.Headers.ContentType?.MediaType == "application/json")
                 {
@@ -67,8 +69,8 @@ public sealed class SteamHttp(HttpClient http, ILogger logger, TimeSpan initialB
                 problem = ex is OperationCanceledException ? "timeout" : "network error";
             }
 
-            if (attempt == MaxAttempts)
-                throw new SteamApiException($"{path} still failing after {MaxAttempts} attempts ({problem}).");
+            if (attempt == maxAttempts)
+                throw new SteamApiException($"{path} still failing after {maxAttempts} attempt(s) ({problem}).", status);
 
             var backoff = initialBackoff * Math.Pow(2, attempt - 1);
             if (retryAfter > backoff) backoff = retryAfter.Value;
@@ -79,4 +81,8 @@ public sealed class SteamHttp(HttpClient http, ILogger logger, TimeSpan initialB
     }
 }
 
-public sealed class SteamApiException(string message) : Exception(message);
+public class SteamApiException(string message, HttpStatusCode? status = null) : Exception(message)
+{
+    /// <summary>The last response's status, or null if there was none.</summary>
+    public HttpStatusCode? Status => status;
+}

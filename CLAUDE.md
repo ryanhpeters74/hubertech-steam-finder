@@ -16,7 +16,8 @@ Local-first Windows desktop web application under the Hubertech brand for explor
 1. **Enumerate Apps (SteamSpy, no key):** `https://steamspy.com/api.php?request=all&page=<n>`
    - Pages start at 0 and hold 1,000 games each, ordered by owners. Throttle to 1 request per 60s.
    - `--steamspy-pages <N>` sweeps the top N pages (default `1`). The current page's IDs are saved in `SyncState` so a resumed run does not request it again.
-   - An overloaded SteamSpy answers HTTP 200 with an HTML error; retry it. A page past the end returns HTTP 500.
+   - `--all` sweeps every page. A failing page is skipped, saved in `SyncState` and retried in the next round (30 minutes apart). The sweep ends when nothing is left to retry and three rounds in a row find three missing pages at the end.
+   - An overloaded SteamSpy answers HTTP 200 with an HTML error, which Cloudflare then caches per page (`max-age` 24h), so quick retries are futile while other pages may work. A page past the end returns HTTP 500.
 2. **Primary Catalog Data (Unauthenticated, batched):** `https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json={...}`
    - **200 App IDs per request** (400 fails). Always accessed through `ISteamCatalogClient` so the endpoint can be swapped.
    - Supplies name, price, platforms, release date, description, header image, tags, trailers and approximate reviews.

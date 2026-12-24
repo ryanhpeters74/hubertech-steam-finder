@@ -40,12 +40,16 @@ logger.LogInformation("Database: {Path}", database.Path);
 // A redirect means the endpoint moved; following it would yield an HTML page.
 using var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(60) };
 var client = new SteamHttp(http, logger, TimeSpan.FromSeconds(5));
-var pipeline = new IngestPipeline(new SteamSpyClient(client), new SteamCatalogClient(client), new GameRepository(database), logger);
+// A full sweep skips a failing page and returns later: Cloudflare caches SteamSpy's error pages, so quick retries are futile.
+var steamSpy = new SteamSpyClient(client, options.All ? 1 : SteamHttp.DefaultAttempts);
+var pipeline = new IngestPipeline(steamSpy, new SteamCatalogClient(client), new GameRepository(database), logger);
 
 try
 {
     if (options.AppIds.Count > 0)
         await pipeline.SyncAppsAsync(options.AppIds, cancel.Token);
+    else if (options.All)
+        await pipeline.SyncWholeCatalogAsync(options.Limit, options.Restart, TimeSpan.FromMinutes(30), cancel.Token);
     else
         await pipeline.SyncCatalogAsync(options.SteamSpyPages, options.Limit, options.Restart, cancel.Token);
     return 0;
