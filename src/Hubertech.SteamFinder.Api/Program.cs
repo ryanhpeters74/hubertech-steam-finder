@@ -14,6 +14,16 @@ builder.Services.AddSingleton<UserDataRepository>();
 var app = builder.Build();
 app.Services.GetRequiredService<SteamFinderDatabase>().EnsureCreated();
 
+// The browser must revalidate index.html to pick up a new build; the files it names have hashed names.
+app.UseDefaultFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        if (context.File.Name == "index.html") context.Context.Response.Headers.CacheControl = "no-cache";
+    },
+});
+
 app.MapGet("/api/health", (GameRepository games) => new { status = "ok", games = games.CountGames() });
 app.MapGames();
 app.MapPresets();

@@ -6,3 +6,4 @@ dist/
 .angular/
 *.db*
 *.user
+src/Hubertech.SteamFinder.Api/wwwroot/

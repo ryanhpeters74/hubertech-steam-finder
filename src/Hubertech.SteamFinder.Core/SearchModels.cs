@@ -13,6 +13,7 @@ public sealed record GameFilter(
     int? MaxPriceCents = null,
     int? MinYear = null,
     int? MaxYear = null,
+    int? MinDiscountPct = null,
     bool? OnSale = null,
     bool? Owned = null,
     bool? Shortlisted = null,

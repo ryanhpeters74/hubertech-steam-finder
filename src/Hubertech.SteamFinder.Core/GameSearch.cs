@@ -21,6 +21,7 @@ public sealed partial class GameSearch(SteamFinderDatabase database)
           AND ($maxPrice IS NULL OR g.price_cents <= $maxPrice)
           AND ($minYear IS NULL OR g.release_year >= $minYear)
           AND ($maxYear IS NULL OR g.release_year <= $maxYear)
+          AND ($minDiscount IS NULL OR g.discount_pct >= $minDiscount)
           AND ($onSale IS NULL OR (g.discount_pct > 0) = $onSale)
           AND ($owned IS NULL OR COALESCE(f.is_owned, 0) = $owned)
           AND ($shortlisted IS NULL OR COALESCE(f.is_shortlisted, 0) = $shortlisted)
@@ -83,9 +84,11 @@ public sealed partial class GameSearch(SteamFinderDatabase database)
     {
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction(deferred: true);
-        using var tags = Filtered(connection,
-            "SELECT tag_id, MAX(tag_name), COUNT(*) FROM GameTags WHERE app_id IN (SELECT g.app_id" + Matching
-            + ") GROUP BY tag_id ORDER BY COUNT(*) DESC, tag_id", filter);
+        // Names are looked up after counting; reading one per GameTags row made this ten times slower.
+        using var tags = Filtered(connection, """
+            SELECT c.tag_id, (SELECT tag_name FROM GameTags WHERE tag_id = c.tag_id LIMIT 1), c.games
+            FROM (SELECT tag_id, COUNT(*) AS games FROM GameTags WHERE app_id IN (SELECT g.app_id
+            """ + Matching + ") GROUP BY tag_id) c ORDER BY c.games DESC, c.tag_id", filter);
         using var years = Filtered(connection,
             "SELECT g.release_year, COUNT(*)" + Matching
             + " AND g.release_year IS NOT NULL GROUP BY g.release_year ORDER BY g.release_year", filter);
@@ -138,6 +141,7 @@ public sealed partial class GameSearch(SteamFinderDatabase database)
             ("$minReviews", filter.MinReviews), ("$maxReviews", filter.MaxReviews),
             ("$minPrice", filter.MinPriceCents), ("$maxPrice", filter.MaxPriceCents),
             ("$minYear", filter.MinYear), ("$maxYear", filter.MaxYear),
+            ("$minDiscount", filter.MinDiscountPct),
             ("$onSale", filter.OnSale), ("$owned", filter.Owned), ("$shortlisted", filter.Shortlisted),
             ("$includeHidden", filter.IncludeHidden ?? false),
             ("$include", JsonSerializer.Serialize(include)), ("$includeCount", include.Length),
