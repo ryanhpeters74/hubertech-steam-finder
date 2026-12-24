@@ -69,6 +69,34 @@ public sealed class GameRepository(SteamFinderDatabase database)
         transaction.Commit();
     }
 
+    public IReadOnlyList<int> GetAppIds()
+    {
+        using var connection = database.Open();
+        using var command = connection.Command("SELECT app_id FROM Games ORDER BY app_id;");
+        return command.Query(r => r.GetInt32(0));
+    }
+
+    /// <summary>Returns null if the game is not in the catalog.</summary>
+    public ReviewCounts? GetReviews(int appId)
+    {
+        using var connection = database.Open();
+        using var command = connection.Command(
+            "SELECT total_reviews, total_positive FROM Games WHERE app_id = $id;", ("$id", appId));
+        return command.Query(r => new ReviewCounts(r.GetInt32(0), r.GetInt32(1))).SingleOrDefault();
+    }
+
+    public void UpdateReviews(int appId, ReviewCounts reviews)
+    {
+        using var connection = database.Open();
+        Execute(connection, null, """
+            UPDATE Games SET total_reviews = $total, total_positive = $positive,
+                positive_pct = $pct, wilson_score = $wilson
+            WHERE app_id = $id;
+            """,
+            ("$id", appId), ("$total", reviews.Total), ("$positive", reviews.Positive),
+            ("$pct", reviews.PositivePct), ("$wilson", ReviewRules.WilsonScore(reviews)));
+    }
+
     /// <summary>Drops a game that stopped qualifying. User flags and price history are kept.</summary>
     public bool Remove(int appId)
     {

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <ProjectReference Include="..\Hubertech.SteamFinder.Core\Hubertech.SteamFinder.Core.csproj" />
+    <ProjectReference Include="..\Hubertech.SteamFinder.Ingest\Hubertech.SteamFinder.Ingest.csproj" />
   </ItemGroup>
 </Project>

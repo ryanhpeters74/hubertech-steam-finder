@@ -80,6 +80,16 @@ export interface Preset {
   payload: unknown;
 }
 
+export interface SyncStatus {
+  running: boolean;
+  phase: 'prices' | 'reviews' | null;
+  done: number;
+  total: number;
+  message: string | null;
+  failed: boolean;
+  pricesSyncedUtc: string | null;
+}
+
 export const SORTS = [
   { value: 'score', label: 'Best score' },
   { value: 'rating', label: 'Highest rating' },

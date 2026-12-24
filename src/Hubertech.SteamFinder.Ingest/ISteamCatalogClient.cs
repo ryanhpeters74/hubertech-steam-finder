@@ -29,4 +29,9 @@ public sealed record CatalogItem(
     string? ShortDescription,
     string? HeaderImage,
     string? TrailerUrl,
-    IReadOnlyList<(int TagId, int Weight)> Tags);
+    IReadOnlyList<(int TagId, int Weight)> Tags)
+{
+    public Game ToGame(ReviewCounts reviews, IReadOnlyDictionary<int, string> tagNames) => new(
+        AppId, Name, ReleaseDate, PriceCents, DiscountPct, reviews, ShortDescription, HeaderImage, TrailerUrl,
+        [.. Tags.Where(t => tagNames.ContainsKey(t.TagId)).Select(t => new GameTag(t.TagId, tagNames[t.TagId], t.Weight))]);
+}

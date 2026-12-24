@@ -18,7 +18,7 @@ public sealed class Throttle(TimeSpan interval)
     }
 }
 
-/// <summary>Throttled JSON GET with exponential backoff. The client must have auto-redirect disabled.</summary>
+/// <summary>Throttled JSON GET with exponential backoff. Use <see cref="CreateClient"/>.</summary>
 public sealed class SteamHttp(HttpClient http, ILogger logger, TimeSpan initialBackoff)
 {
     public const int DefaultAttempts = 7;
@@ -29,6 +29,10 @@ public sealed class SteamHttp(HttpClient http, ILogger logger, TimeSpan initialB
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
     };
+
+    /// <summary>A redirect means the endpoint moved; following it would yield an HTML page.</summary>
+    public static HttpClient CreateClient() =>
+        new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(60) };
 
     public async Task<T> GetAsync<T>(string url, Throttle throttle, CancellationToken ct, int maxAttempts = DefaultAttempts)
     {

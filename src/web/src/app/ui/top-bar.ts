@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { FilterStore } from '../core/filter-store';
 import { PresetMenu } from './preset-menu';
+import { SyncControl } from './sync-control';
 
 @Component({
   selector: 'app-top-bar',
-  imports: [PresetMenu],
+  imports: [PresetMenu, SyncControl],
   template: `
     @let f = store.filters();
     <h1>Hubertech <span>SteamFinder</span></h1>
@@ -25,6 +26,7 @@ import { PresetMenu } from './preset-menu';
       <button type="button" class="btn" [attr.aria-pressed]="store.view() === 'grid'"
         (click)="store.view.set('grid')">Grid only</button>
     </div>
+    <app-sync-control />
   `,
   styles: `
     :host { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--line); }

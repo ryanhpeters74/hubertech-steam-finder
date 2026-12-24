@@ -37,8 +37,14 @@ var database = new SteamFinderDatabase(options.DatabasePath ?? SteamFinderDataba
 database.EnsureCreated();
 logger.LogInformation("Database: {Path}", database.Path);
 
-// A redirect means the endpoint moved; following it would yield an HTML page.
-using var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(60) };
+using var syncLock = SyncLock.TryAcquire(database);
+if (syncLock is null)
+{
+    logger.LogError("Another sync is running, either an ingester or \"Sync now\" on the site. Wait for it or stop it first.");
+    return 1;
+}
+
+using var http = SteamHttp.CreateClient();
 var client = new SteamHttp(http, logger, TimeSpan.FromSeconds(5));
 // A full sweep skips a failing page and returns later: Cloudflare caches SteamSpy's error pages, so quick retries are futile.
 var steamSpy = new SteamSpyClient(client, options.All ? 1 : SteamHttp.DefaultAttempts);

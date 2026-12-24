@@ -203,11 +203,7 @@ public sealed class IngestPipeline(
                 continue;
             }
 
-            games.Save(new Game(
-                item.AppId, item.Name, item.ReleaseDate, item.PriceCents, item.DiscountPct, exact,
-                item.ShortDescription, item.HeaderImage, item.TrailerUrl,
-                [.. item.Tags.Where(t => tagNames.ContainsKey(t.TagId))
-                    .Select(t => new GameTag(t.TagId, tagNames[t.TagId], t.Weight))]), DateTime.UtcNow);
+            games.Save(item.ToGame(exact, tagNames), DateTime.UtcNow);
             _saved++;
         }
 

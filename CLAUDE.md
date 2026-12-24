@@ -32,6 +32,9 @@ Local-first Windows desktop web application under the Hubertech brand for explor
 4. **Tag Names:** `https://api.steampowered.com/IStoreService/GetTagList/v1/?language=english` maps the tag IDs from `GetItems` to names. SteamSpy supplies app IDs only.
    - Do not use `store.steampowered.com/appreviews/{appid}` (redirects to the homepage) or `appdetails` movies (DASH/HLS only).
 5. **Owned Games:** Marked by hand through `UserFlags`; there is no account sync because it would need an API key.
+6. **Refresh from the site:** "Sync now" (`PUT`/`DELETE`/`GET /api/sync`) runs `CatalogRefresher` inside the API for games already in the catalog. It never contacts SteamSpy.
+   - Prices and details come first (batched, seconds), then exact review counts one by one, continuing after the last game checked.
+   - `SyncLock` (`steamfinder.db.lock`) lets only one process request exact review counts. While the ingester runs, the site updates prices only.
 
 ## SQLite Schema (Idempotent Creation)
 - `Games`: `app_id INTEGER PRIMARY KEY`, `name TEXT`, `release_year INTEGER`, `release_date_iso TEXT`, `price_cents INTEGER`, `discount_pct INTEGER`, `total_reviews INTEGER`, `total_positive INTEGER`, `positive_pct REAL`, `wilson_score REAL`, `short_description TEXT`, `header_image TEXT`, `trailer_url TEXT`, `last_synced_utc TEXT`

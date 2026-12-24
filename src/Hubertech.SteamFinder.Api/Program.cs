@@ -1,5 +1,8 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Hubertech.SteamFinder.Api;
 using Hubertech.SteamFinder.Core;
+using Hubertech.SteamFinder.Ingest;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://127.0.0.1:5190");
@@ -10,6 +13,12 @@ builder.Services.AddSingleton(new SteamFinderDatabase(
 builder.Services.AddSingleton<GameRepository>();
 builder.Services.AddSingleton<GameSearch>();
 builder.Services.AddSingleton<UserDataRepository>();
+builder.Services.AddSingleton<ISteamCatalogClient>(services => new SteamCatalogClient(new SteamHttp(
+    SteamHttp.CreateClient(), services.GetRequiredService<ILogger<SteamHttp>>(), TimeSpan.FromSeconds(5))));
+builder.Services.AddSingleton<CatalogRefresher>();
+builder.Services.AddSingleton<SyncService>();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<RefreshPhase>(JsonNamingPolicy.CamelCase)));
 
 var app = builder.Build();
 app.Services.GetRequiredService<SteamFinderDatabase>().EnsureCreated();
@@ -27,5 +36,6 @@ app.UseStaticFiles(new StaticFileOptions
 app.MapGet("/api/health", (GameRepository games) => new { status = "ok", games = games.CountGames() });
 app.MapGames();
 app.MapPresets();
+app.MapSync();
 
 app.Run();
